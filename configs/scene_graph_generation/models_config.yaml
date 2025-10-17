@@ -1,0 +1,78 @@
+data_path:
+  data_root: '/data/datasets/graph_ego4d'
+
+# questo non veniva chiamato veramente da nessuna parte...
+parser:
+  max_input_len : 1024 
+  max_output_len : 2048
+  batch_size : 32
+  beam_size : 4
+
+dino:
+  box_treshold : 0.2
+  text_threshold : 0.2
+
+meta:
+  partition : 'ego4d' # Options: 'ego4d', 'epic_kitchen', 'vidor'
+  frame_start : 0
+  frame_end : 50      # End frame is exclusive
+  frame_step : 1
+  parsing : False
+
+
+gemini:
+  general :
+    model_version : 'gemini-2.0-flash'
+  query : 
+    # max_tokens: 2048
+    temperature : 0.0
+    # topP: 0.95
+    # topK: 40
+    # stopSequences: ["\n\n", "<|endoftext|>"]
+    # presencePenalty: 1
+    # frequencyPenalty: 1
+    # responseSchema: ""
+  query_meta : 
+    mode : 'resized' # Options: 'new', 'single', 'mixed', 'default'
+    prompt :
+      mixed_prompt :  '
+              You are an expert in human-object interaction analysis. You are given a prompt and an image corresponding to a frame coming from an egocentric video (which means you should consider the viewpoint of the human in the video) and your final goal is to generate a good description of the scene in the image.
+                          
+              Some indications YOU MUST FOLLOW:
+              - Be brief and concise, but provide all the relevant information.
+              - Answer providing only the sentences, one for each line, WITHOUT ANY ADDITIONAL INFORMATION, EXPLANATION OR PUNCTUATION.
+              - Do not repeat the same sentence more than once.
+              - You must output just ONE SENTENCE FOR EACH UNIQUE PAIR OF OBJECTS IN THE IMAGE. So, if you already considered "A is <relationship> to B", you MUST NOT CONSIDER neither "B is <relationship> to A" nor another "A is <relationship> to B". For example, if you already considered "The toaster is next to the stove", you MUST NOT CONSIDER "The stove is next to the toaster" or "The toaster is on the stove".
+              - When describing an object, do not provide too detailed information about it.
+              - If a sentence is present in one of the tasks, do not repeat it in another task (which means that you should not repeat the same sentence in the FIRST TASK and in the SECOND TASK, for example).
+
+              In order to generate a good summary of the image, you will have to complete the following tasks:
+
+              ###
+              FIRST TASK: Spatial Relationships
+              Describe briefly the scene in the image, considering only the spatial relationships between each pair of objects in the image. For example, you should say "A is <spatial relationship> to B". Do not consider the human in the image. Several examples of good answers are:
+              - The brush is on the right side of the cup.
+              - The bed is in front of the window.
+              - The cup is on the table.
+
+              Do not add any unnecessary punctuation or symbols, such as "-". You must provide a minimum of 5 sentences and a maximum of 10 sentences.
+
+              ###
+              SECOND TASK: Functional Relationships
+              Provide a list of sentences, one for each line, describing the interactions and the intentions between the human and the objects appearing in the image. You must consider only interactions and activites where the human is actively interacting with the object. For example, you should say "Human is <functional relationship> to B". Several examples of good answers are:
+              - The human is using the cup.
+              - The human is pushing the lever.
+              - The human is holding a brush to paint the fence.
+
+              If the human is not interacting with anything, just say ''. Do not add any unncessary punctuation or symbols, such as "-". You must provide a minimum of 0 sentences and a maximum of 5 sentences. 
+
+              ###
+              THIRD TASK: Human Position
+              Describe the position of the human in the image, considering only the spatial relationships between the human and the objects in the image. For example, you should say "Human is <spatial relationship> to B". Several examples of good answers are:
+              - The human is in front of the table.
+              - The human is next to the window.
+              - The human is behind the chair.
+
+              If the position of the human is not clear, just say ''. Do not add any unnecessary punctuation or symbols, such as "-". You must provide a minimum of 0 sentences and a maximum of 5 sentences.
+                '
+
